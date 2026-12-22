@@ -177,6 +177,25 @@ temp/
 
 # Keep documentation, ER diagrams, and test evidence tracked.
 
+# ------------------------------------------------------------
+# Prisma Generated Client
+# ------------------------------------------------------------
+
+/backend/src/generated/prisma/
+
+# ------------------------------------------------------------
+# Automatically Installed AI Tool Skills
+# ------------------------------------------------------------
+
+/backend/.agents/
+/backend/.claude/
+/backend/.windsurf/
+/backend/skills-lock.json
+
+# Preserve Prisma database migrations
+!/backend/prisma/migrations/
+!/backend/prisma/migrations/**
+
 # ============================================================
 # End of .gitignore
 # ============================================================

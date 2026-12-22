@@ -836,3 +836,196 @@ Project-specific ChatGPT conversations and candidate-reported project setup and 
 ---
 
 **End of Document**
+
+---
+
+## Additional AI Assistance Log — Step 03: Database Design and Implementation
+
+**Date:** 22 December 2026\
+**AI Tool:** ChatGPT\
+**Development Environment:** Windows, PowerShell, Visual Studio Code and Docker Desktop
+
+### 1. Scope of AI Assistance
+
+ChatGPT was used as a development assistant during the database design and implementation phase of the ServiceDesk technical assessment.
+
+The assistance covered:
+
+- Review of the original SE-03 assessment requirements.
+- Relational database schema design.
+- PostgreSQL and Docker configuration.
+- Prisma ORM installation and configuration.
+- Preparation of Prisma models, relationships, enumerations, and indexes.
+- Database migration planning.
+- Custom PostgreSQL business constraints.
+- NestJS database integration.
+- Development seed data preparation.
+- Troubleshooting implementation errors.
+- Database verification commands.
+- Database design and ER diagram documentation.
+
+The candidate manually applied the suggested changes, executed the commands, and supplied terminal results for review.
+
+### 2. Assistance Activities and Verification
+
+| Activity | AI Contribution | Candidate Contribution | Verification |
+|---|---|---|---|
+| PostgreSQL setup | Suggested Docker Compose configuration and database commands. | Configured the environment and executed Docker commands. | Database container became healthy. |
+| Docker image troubleshooting | Suggested using the locally available PostgreSQL 16 Alpine image after download failures. | Updated the configuration and restarted the database container. | PostgreSQL started successfully. |
+| Port conflict resolution | Recommended using host port 5433 instead of the unavailable port 5432. | Updated environment configuration. | Database connection succeeded. |
+| Credentials configuration | Explained environment variables, connection strings, and secret handling. | Configured database credentials locally. | Prisma and NestJS established database connections. |
+| Prisma setup | Provided installation, initialization, and configuration guidance. | Installed Prisma and configured the project. | Prisma CLI and Client version 7.10.1 were confirmed. |
+| Database schema | Proposed models, attributes, relationships, enumerations, and indexes. | Applied the schema and executed validation commands. | Prisma schema validation succeeded. |
+| Database migrations | Provided migration planning and custom SQL constraints. | Created and applied the migrations. | Both migrations were successfully applied. |
+| Database integration | Suggested PrismaService and DatabaseModule implementations. | Created the TypeScript files and started NestJS. | Compilation reported zero errors and the database connection succeeded. |
+| Seed data | Generated a proposed seed script with fictional data and SLA fixtures. | Installed dependencies, configured the seed command, and executed the script. | Expected record counts were confirmed. |
+| Verification | Proposed SQL queries for checking relationships and SLA boundary fixtures. | Executed the queries and inspected the results. | Expected and actual SQL results matched. |
+| Documentation | Drafted database design and ER diagram documentation based on the implemented schema. | Reviewed and saved the documentation in the project. | Documentation requires final consistency and rendering review. |
+
+### 3. AI-Generated Code Corrections and Troubleshooting
+
+#### 3.1 Prisma Schema Syntax
+
+The initial AI-generated Prisma schema used multiline relation attribute declarations that produced validation errors in the installed Prisma version.
+
+ChatGPT provided a PowerShell-based correction that converted the relation declarations into an accepted format and corrected a relation attribute syntax typo.
+
+The candidate executed the correction, formatted the schema, and ran Prisma validation again.
+
+**Result:** Schema formatting and validation succeeded.
+
+#### 3.2 Command Execution Directory
+
+Several Prisma and npm commands were initially executed from the project root rather than the backend directory.
+
+This caused missing schema, missing seed configuration, or missing npm script errors.
+
+ChatGPT identified the directory mismatch and instructed the candidate to execute the commands from the backend directory.
+
+**Result:** The relevant commands executed successfully.
+
+#### 3.3 Initial Migration Execution
+
+The initial migration creation command was executed twice.
+
+The second execution applied the previously pending initial migration before the custom business constraints were added.
+
+Rather than modifying the applied migration, ChatGPT recommended using a separate pending migration for the additional constraints.
+
+The candidate renamed the unapplied migration, added the custom SQL, and executed the migration.
+
+**Result:** Both migrations were applied successfully without resetting the database.
+
+#### 3.4 Seed Transaction Timeout
+
+The initial seed execution failed with Prisma error P2028 because the transaction could not be started within the available time.
+
+ChatGPT suggested establishing the database connection before starting the transaction, verifying the connection with a SQL query, and increasing the transaction wait and execution limits.
+
+The candidate updated the seed script and executed it again.
+
+**Result:** The seed script completed successfully.
+
+The precise underlying cause of the initial transaction delay was not independently established.
+
+### 4. Database Design Decisions Suggested by AI
+
+The following design decisions were suggested during the implementation phase:
+
+- UUID primary keys.
+- A supporting User entity for staff roles.
+- Composite foreign keys for customer-location ownership.
+- Unique client request identifiers.
+- SHA-256 request creation fingerprints.
+- PostgreSQL sequences for reference generation.
+- Restrictive referential actions.
+- Custom PostgreSQL CHECK constraints.
+- A partial unique index for primary customer contacts.
+- UTC-based timestamp handling.
+- Request version numbers for future optimistic concurrency control.
+- Bcrypt-compatible password hashing for demonstration accounts.
+- A fixed demonstration clock for reproducible seed fixtures.
+- Separate database infrastructure and application service modules.
+
+These decisions were included in the implemented database design, although some related application-level behaviours remain to be implemented.
+
+### 5. Verified Implementation Results
+
+The candidate supplied terminal outputs confirming:
+
+- PostgreSQL database availability.
+- Successful Prisma schema validation.
+- Creation of six business and supporting tables.
+- Successful execution of two database migrations.
+- Five validated custom CHECK constraints.
+- Creation of the primary contact uniqueness index.
+- Creation of two reference number sequences.
+- Successful Prisma Client generation.
+- NestJS compilation with zero reported errors.
+- Successful NestJS database connectivity.
+
+The seed script produced:
+
+| Entity | Actual Record Count |
+|---|---:|
+| User | 4 |
+| Customer | 3 |
+| Contact | 7 |
+| ServiceLocation | 4 |
+| Request | 4 |
+| RequestEvent | 11 |
+| Total | 33 |
+
+Repeated seed execution preserved the record counts.
+
+Direct PostgreSQL queries also confirmed the expected customer-location relationships and SLA fixture results before, exactly at, and after the deadline, including the exclusion of a closed request from overdue work.
+
+### 6. Security and Privacy Considerations
+
+- Database credentials are managed through environment variables.
+- The assistant recommended avoiding the disclosure and version-control storage of actual database passwords.
+- Credential rotation was recommended after a database connection string was accidentally shared during troubleshooting.
+- Successful database connectivity was confirmed, but credential rotation was not independently audited.
+- Seed data uses fictional customer and staff information.
+- Demonstration passwords are hashed before database storage.
+- AI-generated output is reviewed before inclusion in the repository.
+
+Actual database credentials and private information are intentionally excluded from this disclosure.
+
+### 7. Current Limitations of Verification
+
+The completed checks confirm the database infrastructure, schema, migration history, constraints, connectivity, and sample data.
+
+The following items have not yet been fully verified:
+
+- End-to-end request lifecycle behaviour.
+- API-level authorization.
+- Contact normalization and duplicate warnings.
+- Negative customer-location association tests.
+- Concurrent request creation.
+- Complete idempotent API behaviour.
+- Transactional event recording during actual request mutations.
+- Application-level controllable clock integration.
+- Automated acceptance criteria tests.
+- Final Mermaid ER diagram rendering and requirement-ID consistency.
+- Complete dependency vulnerability review.
+
+These items must not be reported as passed until their corresponding implementations and tests are completed.
+
+### 8. Candidate Responsibility
+
+ChatGPT provided design suggestions, draft code, troubleshooting guidance, and documentation assistance.
+
+The candidate remained responsible for applying the changes, executing commands, checking results, understanding the implementation, maintaining the repository, and demonstrating the system.
+
+The AI assistant did not independently execute the commands on the candidate's Windows development environment. Verification was based on the terminal outputs and implementation information supplied by the candidate.
+
+AI-generated suggestions were not assumed to be correct without review and testing.
+
+### 9. Summary
+
+AI assistance supported the database implementation process and helped resolve configuration, schema validation, migration, and transaction timeout issues.
+
+The database phase was completed through a combination of AI-generated guidance and candidate-executed implementation and verification.
+
+Remaining functional requirements will continue to be implemented, tested, and documented in subsequent development phases.

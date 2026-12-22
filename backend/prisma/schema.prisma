@@ -1,0 +1,229 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider     = "postgresql"
+  relationMode = "foreignKeys"
+}
+
+// ============================================================
+// Enums
+// ============================================================
+
+enum UserRole {
+  INTAKE_STAFF
+  COORDINATOR
+  TECHNICIAN
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RequestStatus {
+  NEW
+  TRIAGED
+  ASSIGNED
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  URGENT
+}
+
+enum RequestEventType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  ASSIGNED
+  REASSIGNED
+  PROGRESS_RECORDED
+  RESOLVED
+  CLOSED
+}
+
+// ============================================================
+// Customer
+// ============================================================
+
+model Customer {
+  id     String         @id @default(uuid()) @db.Uuid
+  ref    String         @unique
+  name   String
+  status CustomerStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  contacts  Contact[]
+  locations ServiceLocation[]
+  requests  Request[]
+
+  @@index([name])
+  @@index([status])
+}
+
+// ============================================================
+// Contact
+// ============================================================
+
+model Contact {
+  id                String  @id @default(uuid()) @db.Uuid
+  customerId        String  @db.Uuid
+  serviceLocationId String? @db.Uuid
+
+  name      String
+  phone     String?
+  email     String?
+  isPrimary Boolean @default(false)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  serviceLocation ServiceLocation? @relation(fields: [customerId, serviceLocationId], references: [customerId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([phone])
+  @@index([email])
+  @@index([customerId, serviceLocationId])
+}
+
+// ============================================================
+// Service Location
+// ============================================================
+
+model ServiceLocation {
+  id         String @id @default(uuid()) @db.Uuid
+  customerId String @db.Uuid
+
+  label   String
+  address String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  contacts Contact[]
+  requests Request[]
+
+  @@unique([customerId, id])
+}
+
+// ============================================================
+// User
+// ============================================================
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  isActive     Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  createdRequests  Request[] @relation("CreatedRequests")
+  assignedRequests Request[] @relation("AssignedRequests")
+
+  performedEvents          RequestEvent[] @relation("PerformedEvents")
+  previousTechnicianEvents RequestEvent[] @relation("PreviousTechnicianEvents")
+  newTechnicianEvents      RequestEvent[] @relation("NewTechnicianEvents")
+
+  @@index([role, isActive])
+}
+
+// ============================================================
+// Service Request
+// ============================================================
+
+model Request {
+  id                  String @id @default(uuid()) @db.Uuid
+  reference           String @unique
+  clientRequestId     String @unique @db.Uuid
+  creationFingerprint String
+
+  customerId           String  @db.Uuid
+  serviceLocationId    String  @db.Uuid
+  createdById          String  @db.Uuid
+  assignedTechnicianId String? @db.Uuid
+
+  category    String
+  title       String
+  description String
+
+  priority Priority
+  status   RequestStatus @default(NEW)
+
+  createdAt DateTime @db.Timestamptz(3)
+  dueAt     DateTime @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  resolutionNotes String?
+  resolvedAt      DateTime? @db.Timestamptz(3)
+  closedAt        DateTime? @db.Timestamptz(3)
+
+  version Int @default(1)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  serviceLocation ServiceLocation @relation(fields: [customerId, serviceLocationId], references: [customerId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  createdBy User @relation("CreatedRequests", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  assignedTechnician User? @relation("AssignedRequests", fields: [assignedTechnicianId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  events RequestEvent[]
+
+  @@index([customerId, serviceLocationId])
+  @@index([createdById])
+  @@index([assignedTechnicianId, status])
+  @@index([status, dueAt])
+  @@index([priority, createdAt])
+  @@index([createdAt, id])
+}
+
+// ============================================================
+// Request Event / Activity History
+// ============================================================
+
+model RequestEvent {
+  id        String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  actorId   String @db.Uuid
+
+  type     RequestEventType
+  sequence Int
+
+  fromStatus RequestStatus?
+  toStatus   RequestStatus?
+
+  previousTechnicianId String? @db.Uuid
+  newTechnicianId      String? @db.Uuid
+
+  notes    String?
+  metadata Json?
+
+  occurredAt DateTime @db.Timestamptz(3)
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  actor User @relation("PerformedEvents", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  previousTechnician User? @relation("PreviousTechnicianEvents", fields: [previousTechnicianId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  newTechnician User? @relation("NewTechnicianEvents", fields: [newTechnicianId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([requestId, sequence])
+  @@index([actorId])
+}
