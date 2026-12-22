@@ -1,0 +1,182 @@
+
+# ============================================================
+# ServiceDesk - Customer and Service Request Management System
+# Root .gitignore
+# Assessment Reference: SE-03
+# ============================================================
+
+# ------------------------------------------------------------
+# 01. Node.js Dependencies
+# ------------------------------------------------------------
+
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+
+# ------------------------------------------------------------
+# 02. Environment Variables and Secrets
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+
+# ------------------------------------------------------------
+# 03. Next.js Build Outputs
+# ------------------------------------------------------------
+
+.next/
+out/
+.vercel/
+next-env.d.ts
+
+# ------------------------------------------------------------
+# 04. NestJS and TypeScript Build Outputs
+# ------------------------------------------------------------
+
+dist/
+build/
+*.tsbuildinfo
+
+# ------------------------------------------------------------
+# 05. Prisma Generated Files
+# ------------------------------------------------------------
+
+/backend/src/generated/prisma/
+/backend/generated/prisma/
+/backend/prisma/generated/
+
+# Keep Prisma schema, migrations, and seed scripts tracked.
+
+# ------------------------------------------------------------
+# 06. Local Database Files and Backups
+# ------------------------------------------------------------
+
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.dump
+*.backup
+
+/postgres-data/
+/data/postgres/
+/backend/postgres-data/
+/backups/
+
+# ------------------------------------------------------------
+# 07. Testing and Coverage Outputs
+# ------------------------------------------------------------
+
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+.jest-cache/
+
+# Keep test source files and documented test evidence tracked.
+
+# ------------------------------------------------------------
+# 08. Logs and Runtime Files
+# ------------------------------------------------------------
+
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+*.pid
+*.pid.lock
+*.seed
+
+# ------------------------------------------------------------
+# 09. Docker Local Configuration
+# ------------------------------------------------------------
+
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+
+# Keep Dockerfiles and shared Docker Compose configuration tracked.
+
+# ------------------------------------------------------------
+# 10. Editor and IDE Configuration
+# ------------------------------------------------------------
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+.idea/
+*.iml
+*.suo
+*.user
+*.swp
+*.swo
+
+# ------------------------------------------------------------
+# 11. Operating System Files
+# ------------------------------------------------------------
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# ------------------------------------------------------------
+# 12. Temporary Files and Caches
+# ------------------------------------------------------------
+
+tmp/
+temp/
+.cache/
+.turbo/
+.eslintcache
+.stylelintcache
+*.tmp
+*.temp
+*.bak
+
+# ------------------------------------------------------------
+# 13. Local Demonstration Artifacts
+# ------------------------------------------------------------
+
+/demo-recordings/
+/local-artifacts/
+
+# Keep documentation, ER diagrams, and test evidence tracked.
+
+# ============================================================
+# End of .gitignore
+# ============================================================
