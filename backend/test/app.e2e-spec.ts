@@ -9,10 +9,7 @@ import {
   jest,
 } from '@jest/globals';
 
-import {
-  INestApplication,
-  ValidationPipe,
-} from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -28,13 +25,9 @@ import {
   RequestEventType,
 } from '../src/generated/prisma/enums';
 
-import type {
-  CreateRequestDto,
-} from '../src/modules/requests/dto/create-request.dto';
+import type { CreateRequestDto } from '../src/modules/requests/dto/create-request.dto';
 
-import type {
-  UpdateRequestStatusDto,
-} from '../src/modules/requests/dto/update-request-status.dto';
+import type { UpdateRequestStatusDto } from '../src/modules/requests/dto/update-request-status.dto';
 
 jest.setTimeout(60000);
 
@@ -86,9 +79,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
       throw new Error('SEED_PASSWORD is required');
     }
 
-    const response = await api()
-      .post('/auth/login')
-      .send({ email, password });
+    const response = await api().post('/auth/login').send({ email, password });
 
     expect(response.status).toBeGreaterThanOrEqual(200);
     expect(response.status).toBeLessThan(300);
@@ -132,9 +123,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
     prisma = app.get(PrismaService);
 
-    const result = await prisma.$queryRaw<
-      { name: string }[]
-    >`
+    const result = await prisma.$queryRaw<{ name: string }[]>`
       SELECT current_database() AS name
     `;
 
@@ -182,9 +171,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
       .send(input);
   }
 
-  async function create(
-    input = payload(),
-  ): Promise<RequestView> {
+  async function create(input = payload()): Promise<RequestView> {
     const response = await submit(input).expect(201);
     const body = response.body as CreateResponse;
 
@@ -195,11 +182,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
     return body.request;
   }
 
-  function change(
-    token: string,
-    id: string,
-    input: UpdateRequestStatusDto,
-  ) {
+  function change(token: string, id: string, input: UpdateRequestStatusDto) {
     return api()
       .patch(`/requests/${id}/status`)
       .set('Authorization', `Bearer ${token}`)
@@ -269,10 +252,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
   // ======================================================
 
   it('SMOKE-01: API is available', async () => {
-    await api()
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+    await api().get('/').expect(200).expect('Hello World!');
   });
 
   // ======================================================
@@ -315,9 +295,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
       expect([400, 404, 409]).toContain(response.status);
 
-      expect(JSON.stringify(response.body)).toMatch(
-        /location|customer/i,
-      );
+      expect(JSON.stringify(response.body)).toMatch(/location|customer/i);
 
       expect(
         await prisma.request.count({
@@ -335,19 +313,22 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
   describe('AC-02: Request lifecycle', () => {
     it('AC02-01: enforces lifecycle roles, mandatory notes and audit history', async () => {
-      const created = await create(
-        payload(fixtureId(21), Priority.URGENT),
-      );
+      const created = await create(payload(fixtureId(21), Priority.URGENT));
 
       const id = created.id;
 
       // Reject premature closure.
 
-      await rejectChange(coordinator, id, {
-        status: RequestStatus.CLOSED,
-        version: 1,
-        notes: 'Premature closure.',
-      }, 409);
+      await rejectChange(
+        coordinator,
+        id,
+        {
+          status: RequestStatus.CLOSED,
+          version: 1,
+          notes: 'Premature closure.',
+        },
+        409,
+      );
 
       // Triage.
 
@@ -375,21 +356,26 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
         notes: 'Reassigned for availability.',
       }).expect(200);
 
-      expect(
-        (await queue(created.reference, technicianOne)).data,
-      ).toHaveLength(0);
+      expect((await queue(created.reference, technicianOne)).data).toHaveLength(
+        0,
+      );
 
-      expect(
-        (await queue(created.reference, technicianTwo)).data,
-      ).toHaveLength(1);
+      expect((await queue(created.reference, technicianTwo)).data).toHaveLength(
+        1,
+      );
 
       // Reject resolution by previous technician.
 
-      await rejectChange(technicianOne, id, {
-        status: RequestStatus.RESOLVED,
-        version: 4,
-        resolutionNotes: 'Unauthorized resolution.',
-      }, 403);
+      await rejectChange(
+        technicianOne,
+        id,
+        {
+          status: RequestStatus.RESOLVED,
+          version: 4,
+          resolutionNotes: 'Unauthorized resolution.',
+        },
+        403,
+      );
 
       // Record progress.
 
@@ -404,10 +390,15 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
       // Reject resolution without notes.
 
-      await rejectChange(technicianTwo, id, {
-        status: RequestStatus.RESOLVED,
-        version: 5,
-      }, 400);
+      await rejectChange(
+        technicianTwo,
+        id,
+        {
+          status: RequestStatus.RESOLVED,
+          version: 5,
+        },
+        400,
+      );
 
       // Move time past the deadline.
 
@@ -416,9 +407,9 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
       expect((await detail(id)).overdue).toBe(true);
 
-      expect(
-        (await queue(created.reference, intake, true)).data,
-      ).toHaveLength(1);
+      expect((await queue(created.reference, intake, true)).data).toHaveLength(
+        1,
+      );
 
       // Resolve.
 
@@ -438,24 +429,34 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
       expect((await detail(id)).overdue).toBe(false);
 
-      expect(
-        (await queue(created.reference, intake, true)).data,
-      ).toHaveLength(0);
+      expect((await queue(created.reference, intake, true)).data).toHaveLength(
+        0,
+      );
 
       // Reject closure by technician.
 
-      await rejectChange(technicianTwo, id, {
-        status: RequestStatus.CLOSED,
-        version: 6,
-        notes: 'Unauthorized closure.',
-      }, 403);
+      await rejectChange(
+        technicianTwo,
+        id,
+        {
+          status: RequestStatus.CLOSED,
+          version: 6,
+          notes: 'Unauthorized closure.',
+        },
+        403,
+      );
 
       // Reject closure without notes.
 
-      await rejectChange(coordinator, id, {
-        status: RequestStatus.CLOSED,
-        version: 6,
-      }, 400);
+      await rejectChange(
+        coordinator,
+        id,
+        {
+          status: RequestStatus.CLOSED,
+          version: 6,
+        },
+        400,
+      );
 
       // Authorized closure.
 
@@ -474,17 +475,15 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
 
       expect((await detail(id)).overdue).toBe(false);
 
-      expect(
-        (await queue(created.reference, intake, true)).data,
-      ).toHaveLength(0);
+      expect((await queue(created.reference, intake, true)).data).toHaveLength(
+        0,
+      );
 
-      expect(
-        completed.events.map((event) => event.sequence),
-      ).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      expect(completed.events.map((event) => event.sequence)).toEqual([
+        1, 2, 3, 4, 5, 6, 7,
+      ]);
 
-      expect(
-        completed.events.map((event) => event.type),
-      ).toEqual([
+      expect(completed.events.map((event) => event.type)).toEqual([
         RequestEventType.CREATED,
         RequestEventType.STATUS_CHANGED,
         RequestEventType.ASSIGNED,
@@ -508,9 +507,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
     ])(
       'AC03-01: persists a $hours-hour SLA for $priority',
       async ({ priority, hours }) => {
-        const created = await create(
-          payload(fixtureId(21), priority),
-        );
+        const created = await create(payload(fixtureId(21), priority));
 
         const record = await snapshot(created.id);
 
@@ -536,9 +533,7 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
       for (const scenario of scenarios) {
         now = new Date(seeded.dueAt.getTime() + scenario.offset);
 
-        expect((await detail(seeded.id)).overdue).toBe(
-          scenario.overdue,
-        );
+        expect((await detail(seeded.id)).overdue).toBe(scenario.overdue);
 
         const result = await queue(seeded.reference, intake, true);
         const expectedCount = scenario.overdue ? 1 : 0;
@@ -557,9 +552,9 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
       expect(seeded.dueAt.getTime()).toBeLessThan(now.getTime());
       expect((await detail(seeded.id)).overdue).toBe(false);
 
-      expect(
-        (await queue(seeded.reference, intake, true)).data,
-      ).toHaveLength(0);
+      expect((await queue(seeded.reference, intake, true)).data).toHaveLength(
+        0,
+      );
     });
   });
 
@@ -606,22 +601,17 @@ describe('ServiceDesk acceptance criteria (E2E)', () => {
       const before = await counts();
       const input = payload();
 
-      const [first, second] = await Promise.all([
-        submit(input),
-        submit(input),
-      ]);
+      const [first, second] = await Promise.all([submit(input), submit(input)]);
 
-      expect(
-        [first.status, second.status].sort((a, b) => a - b),
-      ).toEqual([200, 201]);
+      expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+        200, 201,
+      ]);
 
       const firstBody = first.body as CreateResponse;
       const secondBody = second.body as CreateResponse;
 
       expect(firstBody.request.id).toBe(secondBody.request.id);
-      expect(firstBody.request.reference).toBe(
-        secondBody.request.reference,
-      );
+      expect(firstBody.request.reference).toBe(secondBody.request.reference);
 
       expect(firstBody.replayed).not.toBe(secondBody.replayed);
 

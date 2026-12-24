@@ -23,9 +23,7 @@ export class CreateCustomerDto {
   phone!: string;
 
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string'
-      ? value.trim().toLowerCase()
-      : value,
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()
   @MaxLength(254)

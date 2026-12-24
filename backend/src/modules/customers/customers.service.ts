@@ -9,9 +9,7 @@ import { PrismaService } from '../../database/prisma.service';
 
 import type { Prisma } from '../../generated/prisma/client';
 
-import {
-  CustomerStatus,
-} from '../../generated/prisma/enums';
+import { CustomerStatus } from '../../generated/prisma/enums';
 
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { CustomerQueryDto } from './dto/customer-query.dto';
@@ -19,16 +17,11 @@ import { CheckDuplicatesDto } from './dto/check-duplicates.dto';
 import { CreateServiceLocationDto } from './dto/create-service-location.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
-import {
-  normalizeEmail,
-  normalizePhone,
-} from './utils/contact-normalization';
+import { normalizeEmail, normalizePhone } from './utils/contact-normalization';
 
 @Injectable()
 export class CustomersService {
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // ========================================================
   // 01. Find possible duplicate contacts
@@ -51,9 +44,7 @@ export class CustomersService {
     }
 
     if (conditions.length === 0) {
-      throw new BadRequestException(
-        'At least one contact field is required',
-      );
+      throw new BadRequestException('At least one contact field is required');
     }
 
     const contacts = await db.contact.findMany({
@@ -105,13 +96,9 @@ export class CustomersService {
       serviceLocation: contact.serviceLocation,
 
       matchedFields: [
-        ...(phone && contact.phone === phone
-          ? ['phone']
-          : []),
+        ...(phone && contact.phone === phone ? ['phone'] : []),
 
-        ...(email && contact.email === email
-          ? ['email']
-          : []),
+        ...(email && contact.email === email ? ['email'] : []),
       ],
     }));
 
@@ -126,19 +113,11 @@ export class CustomersService {
   // ========================================================
 
   async checkDuplicates(dto: CheckDuplicatesDto) {
-    const phone = dto.phone
-      ? normalizePhone(dto.phone)
-      : undefined;
+    const phone = dto.phone ? normalizePhone(dto.phone) : undefined;
 
-    const email = dto.email
-      ? normalizeEmail(dto.email)
-      : undefined;
+    const email = dto.email ? normalizeEmail(dto.email) : undefined;
 
-    return this.findDuplicateMatches(
-      this.prisma,
-      phone,
-      email,
-    );
+    return this.findDuplicateMatches(this.prisma, phone, email);
   }
 
   // ========================================================
@@ -151,24 +130,21 @@ export class CustomersService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        const duplicateWarnings =
-          await this.findDuplicateMatches(
-            tx,
-            phone,
-            email,
-          );
+        const duplicateWarnings = await this.findDuplicateMatches(
+          tx,
+          phone,
+          email,
+        );
 
-        const sequence =
-          await tx.$queryRaw<{ value: bigint }[]>`
+        const sequence = await tx.$queryRaw<{ value: bigint }[]>`
             SELECT nextval(
               'customer_reference_seq'
             ) AS value
           `;
 
-        const reference =
-          `CUS-${sequence[0].value
-            .toString()
-            .padStart(6, '0')}`;
+        const reference = `CUS-${sequence[0].value
+          .toString()
+          .padStart(6, '0')}`;
 
         const customer = await tx.customer.create({
           data: {
@@ -260,10 +236,7 @@ export class CustomersService {
         skip: (page - 1) * limit,
         take: limit,
 
-        orderBy: [
-          { name: 'asc' },
-          { id: 'asc' },
-        ],
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
 
         include: {
           contacts: {
@@ -302,31 +275,28 @@ export class CustomersService {
   // ========================================================
 
   async findOne(id: string) {
-    const customer =
-      await this.prisma.customer.findUnique({
-        where: {
-          id,
-        },
+    const customer = await this.prisma.customer.findUnique({
+      where: {
+        id,
+      },
 
-        include: {
-          contacts: {
-            orderBy: {
-              createdAt: 'asc',
-            },
-          },
-
-          locations: {
-            orderBy: {
-              label: 'asc',
-            },
+      include: {
+        contacts: {
+          orderBy: {
+            createdAt: 'asc',
           },
         },
-      });
+
+        locations: {
+          orderBy: {
+            label: 'asc',
+          },
+        },
+      },
+    });
 
     if (!customer) {
-      throw new NotFoundException(
-        'Customer not found',
-      );
+      throw new NotFoundException('Customer not found');
     }
 
     return customer;
@@ -336,17 +306,10 @@ export class CustomersService {
   // 06. Create service location and location contact
   // ========================================================
 
-  async createLocation(
-    customerId: string,
-    dto: CreateServiceLocationDto,
-  ) {
-    const phone = dto.phone
-      ? normalizePhone(dto.phone)
-      : undefined;
+  async createLocation(customerId: string, dto: CreateServiceLocationDto) {
+    const phone = dto.phone ? normalizePhone(dto.phone) : undefined;
 
-    const email = dto.email
-      ? normalizeEmail(dto.email)
-      : undefined;
+    const email = dto.email ? normalizeEmail(dto.email) : undefined;
 
     if (!phone && !email) {
       throw new BadRequestException(
@@ -356,42 +319,35 @@ export class CustomersService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        const customer =
-          await tx.customer.findUnique({
-            where: {
-              id: customerId,
-            },
-          });
+        const customer = await tx.customer.findUnique({
+          where: {
+            id: customerId,
+          },
+        });
 
         if (!customer) {
-          throw new NotFoundException(
-            'Customer not found',
-          );
+          throw new NotFoundException('Customer not found');
         }
 
-        if (
-          customer.status !== CustomerStatus.ACTIVE
-        ) {
+        if (customer.status !== CustomerStatus.ACTIVE) {
           throw new ConflictException(
             'Cannot add locations to an inactive customer',
           );
         }
 
-        const duplicateWarnings =
-          await this.findDuplicateMatches(
-            tx,
-            phone,
-            email,
-          );
+        const duplicateWarnings = await this.findDuplicateMatches(
+          tx,
+          phone,
+          email,
+        );
 
-        const location =
-          await tx.serviceLocation.create({
-            data: {
-              customerId,
-              label: dto.label,
-              address: dto.address,
-            },
-          });
+        const location = await tx.serviceLocation.create({
+          data: {
+            customerId,
+            label: dto.label,
+            address: dto.address,
+          },
+        });
 
         const contact = await tx.contact.create({
           data: {
@@ -425,21 +381,18 @@ export class CustomersService {
   // ========================================================
 
   async findLocations(customerId: string) {
-    const customer =
-      await this.prisma.customer.findUnique({
-        where: {
-          id: customerId,
-        },
+    const customer = await this.prisma.customer.findUnique({
+      where: {
+        id: customerId,
+      },
 
-        select: {
-          id: true,
-        },
-      });
+      select: {
+        id: true,
+      },
+    });
 
     if (!customer) {
-      throw new NotFoundException(
-        'Customer not found',
-      );
+      throw new NotFoundException('Customer not found');
     }
 
     return this.prisma.serviceLocation.findMany({
@@ -451,10 +404,7 @@ export class CustomersService {
         contacts: true,
       },
 
-      orderBy: [
-        { label: 'asc' },
-        { id: 'asc' },
-      ],
+      orderBy: [{ label: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -462,10 +412,7 @@ export class CustomersService {
   // 08. Update customer and primary contact
   // ========================================================
 
-  async update(
-    id: string,
-    dto: UpdateCustomerDto,
-  ) {
+  async update(id: string, dto: UpdateCustomerDto) {
     if (
       dto.name === undefined &&
       dto.contactName === undefined &&
@@ -473,63 +420,47 @@ export class CustomersService {
       dto.email === undefined &&
       dto.status === undefined
     ) {
-      throw new BadRequestException(
-        'No update fields provided',
-      );
+      throw new BadRequestException('No update fields provided');
     }
 
     const phone =
-      dto.phone !== undefined
-        ? normalizePhone(dto.phone)
-        : undefined;
+      dto.phone !== undefined ? normalizePhone(dto.phone) : undefined;
 
     const email =
-      dto.email !== undefined
-        ? normalizeEmail(dto.email)
-        : undefined;
+      dto.email !== undefined ? normalizeEmail(dto.email) : undefined;
 
     return this.prisma.$transaction(
       async (tx) => {
-        const customer =
-          await tx.customer.findUnique({
-            where: {
-              id,
-            },
+        const customer = await tx.customer.findUnique({
+          where: {
+            id,
+          },
 
-            include: {
-              contacts: {
-                where: {
-                  isPrimary: true,
-                },
+          include: {
+            contacts: {
+              where: {
+                isPrimary: true,
               },
             },
-          });
+          },
+        });
 
         if (!customer) {
-          throw new NotFoundException(
-            'Customer not found',
-          );
+          throw new NotFoundException('Customer not found');
         }
 
-        const primaryContact =
-          customer.contacts[0];
+        const primaryContact = customer.contacts[0];
 
         if (!primaryContact) {
-          throw new ConflictException(
-            'Customer primary contact is missing',
-          );
+          throw new ConflictException('Customer primary contact is missing');
         }
 
         const duplicateWarnings =
           phone !== undefined || email !== undefined
             ? await this.findDuplicateMatches(
                 tx,
-                phone ??
-                  primaryContact.phone ??
-                  undefined,
-                email ??
-                  primaryContact.email ??
-                  undefined,
+                phone ?? primaryContact.phone ?? undefined,
+                email ?? primaryContact.email ?? undefined,
                 primaryContact.id,
               )
             : {
@@ -552,40 +483,31 @@ export class CustomersService {
                 ? { name: dto.contactName }
                 : {}),
 
-              ...(phone !== undefined
-                ? { phone }
-                : {}),
+              ...(phone !== undefined ? { phone } : {}),
 
-              ...(email !== undefined
-                ? { email }
-                : {}),
+              ...(email !== undefined ? { email } : {}),
             },
           });
         }
 
-        const updatedCustomer =
-          await tx.customer.update({
-            where: {
-              id,
-            },
+        const updatedCustomer = await tx.customer.update({
+          where: {
+            id,
+          },
 
-            data: {
-              ...(dto.name !== undefined
-                ? { name: dto.name }
-                : {}),
+          data: {
+            ...(dto.name !== undefined ? { name: dto.name } : {}),
 
-              ...(dto.status !== undefined
-                ? { status: dto.status }
-                : {}),
+            ...(dto.status !== undefined ? { status: dto.status } : {}),
 
-              updatedAt: new Date(),
-            },
+            updatedAt: new Date(),
+          },
 
-            include: {
-              contacts: true,
-              locations: true,
-            },
-          });
+          include: {
+            contacts: true,
+            locations: true,
+          },
+        });
 
         return {
           customer: updatedCustomer,

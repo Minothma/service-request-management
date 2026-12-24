@@ -1,7 +1,4 @@
-import {
-  Priority,
-  RequestStatus,
-} from '../../../generated/prisma/enums';
+import { Priority, RequestStatus } from '../../../generated/prisma/enums';
 
 const SLA_HOURS: Record<Priority, number> = {
   [Priority.URGENT]: 4,
@@ -11,14 +8,8 @@ const SLA_HOURS: Record<Priority, number> = {
 
 const HOUR_IN_MS = 60 * 60 * 1000;
 
-export function calculateDueAt(
-  createdAt: Date,
-  priority: Priority,
-): Date {
-  return new Date(
-    createdAt.getTime() +
-      SLA_HOURS[priority] * HOUR_IN_MS,
-  );
+export function calculateDueAt(createdAt: Date, priority: Priority): Date {
+  return new Date(createdAt.getTime() + SLA_HOURS[priority] * HOUR_IN_MS);
 }
 
 export function isOverdue(
@@ -26,10 +17,7 @@ export function isOverdue(
   dueAt: Date,
   now: Date,
 ): boolean {
-  if (
-    status === RequestStatus.RESOLVED ||
-    status === RequestStatus.CLOSED
-  ) {
+  if (status === RequestStatus.RESOLVED || status === RequestStatus.CLOSED) {
     return false;
   }
 

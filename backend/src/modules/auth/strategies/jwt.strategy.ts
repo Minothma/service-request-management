@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -10,16 +7,9 @@ import { isUUID } from 'class-validator';
 
 import { PrismaService } from '../../../database/prisma.service';
 
-import {
-  getJwtSecret,
-  JWT_AUDIENCE,
-  JWT_ISSUER,
-} from '../auth.constants';
+import { getJwtSecret, JWT_AUDIENCE, JWT_ISSUER } from '../auth.constants';
 
-import {
-  AuthenticatedUser,
-  JwtPayload,
-} from '../auth.types';
+import { AuthenticatedUser, JwtPayload } from '../auth.types';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -28,8 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly prisma: PrismaService,
   ) {
     super({
-      jwtFromRequest:
-        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: getJwtSecret(configService),
       algorithms: ['HS256'],
@@ -38,14 +27,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(
-    payload: JwtPayload,
-  ): Promise<AuthenticatedUser> {
-    if (
-      !payload ||
-      typeof payload.sub !== 'string' ||
-      !isUUID(payload.sub)
-    ) {
+  async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
+    if (!payload || typeof payload.sub !== 'string' || !isUUID(payload.sub)) {
       throw new UnauthorizedException();
     }
 

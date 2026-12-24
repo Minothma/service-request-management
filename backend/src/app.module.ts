@@ -25,12 +25,8 @@ import { RequestsModule } from './modules/requests/requests.module';
     RequestsModule,
   ],
 
-  controllers: [
-    AppController,
-  ],
+  controllers: [AppController],
 
-  providers: [
-    AppService,
-  ],
+  providers: [AppService],
 })
 export class AppModule {}

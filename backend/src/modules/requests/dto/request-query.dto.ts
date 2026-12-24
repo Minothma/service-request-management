@@ -10,22 +10,14 @@ import {
   Min,
 } from 'class-validator';
 
-import {
-  Transform,
-  Type,
-} from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
-import {
-  Priority,
-  RequestStatus,
-} from '../../../generated/prisma/enums';
+import { Priority, RequestStatus } from '../../../generated/prisma/enums';
 
 export class RequestQueryDto {
   @IsOptional()
-  @Transform(({ value }) =>
-    typeof value === 'string'
-      ? value.trim()
-      : value,
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
   @MaxLength(200)
@@ -40,7 +32,7 @@ export class RequestQueryDto {
   status?: RequestStatus;
 
   @IsOptional()
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }) => {
     if (value === 'true') {
       return true;
     }

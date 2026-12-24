@@ -11,9 +11,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-import {
-  RequestStatus,
-} from '../../../generated/prisma/enums';
+import { RequestStatus } from '../../../generated/prisma/enums';
 
 export class UpdateRequestStatusDto {
   @IsEnum(RequestStatus)
@@ -29,9 +27,7 @@ export class UpdateRequestStatusDto {
 
   @ValidateIf((_, value) => value !== undefined)
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string'
-      ? value.trim()
-      : value,
+    typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
   @IsNotEmpty()
@@ -40,9 +36,7 @@ export class UpdateRequestStatusDto {
 
   @ValidateIf((_, value) => value !== undefined)
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string'
-      ? value.trim()
-      : value,
+    typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
   @IsNotEmpty()

@@ -18,7 +18,7 @@ export class UpdateRequestDto {
   version!: number;
 
   @ValidateIf((_, value) => value !== undefined)
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
@@ -27,7 +27,7 @@ export class UpdateRequestDto {
   category?: string;
 
   @ValidateIf((_, value) => value !== undefined)
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
@@ -36,7 +36,7 @@ export class UpdateRequestDto {
   title?: string;
 
   @ValidateIf((_, value) => value !== undefined)
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()

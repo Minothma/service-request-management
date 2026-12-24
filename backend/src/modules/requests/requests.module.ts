@@ -13,19 +13,10 @@ import { RequestLifecycleService } from './request-lifecycle.service';
 import { RequestQueueService } from './request-queue.service';
 
 @Module({
-  imports: [
-    DatabaseModule,
-    ClockModule,
-  ],
+  imports: [DatabaseModule, ClockModule],
 
-  controllers: [
-    RequestsController,
-  ],
+  controllers: [RequestsController],
 
-  providers: [
-    RequestsService,
-    RequestLifecycleService,
-    RequestQueueService,
-  ],
+  providers: [RequestsService, RequestLifecycleService, RequestQueueService],
 })
 export class RequestsModule {}

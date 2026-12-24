@@ -54,16 +54,9 @@ export class RequestsController {
     @Res({ passthrough: true })
     response: Response,
   ) {
-    const result = await this.requestsService.create(
-      dto,
-      actor,
-    );
+    const result = await this.requestsService.create(dto, actor);
 
-    response.status(
-      result.replayed
-        ? HttpStatus.OK
-        : HttpStatus.CREATED,
-    );
+    response.status(result.replayed ? HttpStatus.OK : HttpStatus.CREATED);
 
     return result;
   }
@@ -73,21 +66,14 @@ export class RequestsController {
   // ========================================================
 
   @Get()
-  @Roles(
-    UserRole.INTAKE_STAFF,
-    UserRole.COORDINATOR,
-    UserRole.TECHNICIAN,
-  )
+  @Roles(UserRole.INTAKE_STAFF, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   findAll(
     @Query() query: RequestQueryDto,
 
     @CurrentUser()
     actor: AuthenticatedUser,
   ) {
-    return this.queueService.findAll(
-      query,
-      actor,
-    );
+    return this.queueService.findAll(query, actor);
   }
 
   // ========================================================
@@ -95,11 +81,7 @@ export class RequestsController {
   // ========================================================
 
   @Patch(':id/status')
-  @Roles(
-    UserRole.INTAKE_STAFF,
-    UserRole.COORDINATOR,
-    UserRole.TECHNICIAN,
-  )
+  @Roles(UserRole.INTAKE_STAFF, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   changeStatus(
     @Param('id', ParseUUIDPipe) id: string,
 
@@ -108,11 +90,7 @@ export class RequestsController {
     @CurrentUser()
     actor: AuthenticatedUser,
   ) {
-    return this.lifecycleService.changeStatus(
-      id,
-      dto,
-      actor,
-    );
+    return this.lifecycleService.changeStatus(id, dto, actor);
   }
 
   // ========================================================
@@ -129,11 +107,7 @@ export class RequestsController {
     @CurrentUser()
     actor: AuthenticatedUser,
   ) {
-    return this.lifecycleService.updateRequest(
-      id,
-      dto,
-      actor,
-    );
+    return this.lifecycleService.updateRequest(id, dto, actor);
   }
 
   // ========================================================
@@ -151,11 +125,7 @@ export class RequestsController {
     @CurrentUser()
     actor: AuthenticatedUser,
   ) {
-    return this.lifecycleService.recordProgress(
-      id,
-      dto,
-      actor,
-    );
+    return this.lifecycleService.recordProgress(id, dto, actor);
   }
 
   // ========================================================
@@ -163,20 +133,13 @@ export class RequestsController {
   // ========================================================
 
   @Get(':id')
-  @Roles(
-    UserRole.INTAKE_STAFF,
-    UserRole.COORDINATOR,
-    UserRole.TECHNICIAN,
-  )
+  @Roles(UserRole.INTAKE_STAFF, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
 
     @CurrentUser()
     actor: AuthenticatedUser,
   ) {
-    return this.lifecycleService.findOne(
-      id,
-      actor,
-    );
+    return this.lifecycleService.findOne(id, actor);
   }
 }

@@ -9,9 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-import {
-  CustomerStatus,
-} from '../../../generated/prisma/enums';
+import { CustomerStatus } from '../../../generated/prisma/enums';
 
 export class UpdateCustomerDto {
   @ValidateIf((_, value) => value !== undefined)
@@ -40,9 +38,7 @@ export class UpdateCustomerDto {
 
   @ValidateIf((_, value) => value !== undefined)
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string'
-      ? value.trim().toLowerCase()
-      : value,
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()
   @MaxLength(254)

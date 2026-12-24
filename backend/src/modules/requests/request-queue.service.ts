@@ -4,10 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 
 import type { Prisma } from '../../generated/prisma/client';
 
-import {
-  RequestStatus,
-  UserRole,
-} from '../../generated/prisma/enums';
+import { RequestStatus, UserRole } from '../../generated/prisma/enums';
 
 import { ClockService } from '../../common/clock/clock.service';
 
@@ -65,8 +62,7 @@ export class RequestQueueService {
 
     if (query.assignedTechnicianId !== undefined) {
       filters.push({
-        assignedTechnicianId:
-          query.assignedTechnicianId,
+        assignedTechnicianId: query.assignedTechnicianId,
       });
     }
 
@@ -144,10 +140,7 @@ export class RequestQueueService {
     if (query.overdue === true) {
       filters.push({
         status: {
-          notIn: [
-            RequestStatus.RESOLVED,
-            RequestStatus.CLOSED,
-          ],
+          notIn: [RequestStatus.RESOLVED, RequestStatus.CLOSED],
         },
 
         dueAt: {
@@ -163,10 +156,7 @@ export class RequestQueueService {
         OR: [
           {
             status: {
-              in: [
-                RequestStatus.RESOLVED,
-                RequestStatus.CLOSED,
-              ],
+              in: [RequestStatus.RESOLVED, RequestStatus.CLOSED],
             },
           },
           {
@@ -185,175 +175,164 @@ export class RequestQueueService {
       : {};
   }
 
-// ========================================================
-// 02. Retrieve request queue
-// ========================================================
+  // ========================================================
+  // 02. Retrieve request queue
+  // ========================================================
 
-async findAll(
-  query: RequestQueryDto,
-  actor: AuthenticatedUser,
-) {
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 20;
+  async findAll(query: RequestQueryDto, actor: AuthenticatedUser) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
 
-  // Use a single clock snapshot
+    // Use a single clock snapshot
 
-  const now = this.clock.now();
+    const now = this.clock.now();
 
-  const where = this.buildWhere(
-    query,
-    actor,
-    now,
-  );
+    const where = this.buildWhere(query, actor, now);
 
-  // Retrieve paginated requests and filtered status counts
-  // within a consistent database transaction
+    // Retrieve paginated requests and filtered status counts
+    // within a consistent database transaction
 
-  const [
-    requests,
-    total,
-    newCount,
-    triagedCount,
-    assignedCount,
-    resolvedCount,
-    closedCount,
-  ] = await this.prisma.$transaction(
-    [
-      // Paginated request records
-
-      this.prisma.request.findMany({
-        where,
-
-        skip: (page - 1) * limit,
-        take: limit,
-
-        orderBy: [
-          {
-            dueAt: 'asc',
-          },
-          {
-            reference: 'asc',
-          },
-        ],
-
-        select: REQUEST_SELECT,
-      }),
-
-      // Total matching requests
-
-      this.prisma.request.count({
-        where,
-      }),
-
-      // NEW count
-
-      this.prisma.request.count({
-        where: {
-          AND: [
-            where,
-            {
-              status: RequestStatus.NEW,
-            },
-          ],
-        },
-      }),
-
-      // TRIAGED count
-
-      this.prisma.request.count({
-        where: {
-          AND: [
-            where,
-            {
-              status: RequestStatus.TRIAGED,
-            },
-          ],
-        },
-      }),
-
-      // ASSIGNED count
-
-      this.prisma.request.count({
-        where: {
-          AND: [
-            where,
-            {
-              status: RequestStatus.ASSIGNED,
-            },
-          ],
-        },
-      }),
-
-      // RESOLVED count
-
-      this.prisma.request.count({
-        where: {
-          AND: [
-            where,
-            {
-              status: RequestStatus.RESOLVED,
-            },
-          ],
-        },
-      }),
-
-      // CLOSED count
-
-      this.prisma.request.count({
-        where: {
-          AND: [
-            where,
-            {
-              status: RequestStatus.CLOSED,
-            },
-          ],
-        },
-      }),
-    ],
-    {
-      isolationLevel: 'RepeatableRead',
-    },
-  );
-
-  // Build filtered status summary
-
-  const statusCounts: Record<RequestStatus, number> = {
-    NEW: newCount,
-    TRIAGED: triagedCount,
-    ASSIGNED: assignedCount,
-    RESOLVED: resolvedCount,
-    CLOSED: closedCount,
-  };
-
-  // Calculate overdue indicators
-
-  const data = requests.map((request) => ({
-    ...request,
-
-    overdue: isOverdue(
-      request.status,
-      request.dueAt,
-      now,
-    ),
-  }));
-
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    data,
-
-    pagination: {
-      page,
-      limit,
+    const [
+      requests,
       total,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1,
-    },
+      newCount,
+      triagedCount,
+      assignedCount,
+      resolvedCount,
+      closedCount,
+    ] = await this.prisma.$transaction(
+      [
+        // Paginated request records
 
-    statusCounts,
+        this.prisma.request.findMany({
+          where,
 
-    asOf: now.toISOString(),
-  };
-}
+          skip: (page - 1) * limit,
+          take: limit,
+
+          orderBy: [
+            {
+              dueAt: 'asc',
+            },
+            {
+              reference: 'asc',
+            },
+          ],
+
+          select: REQUEST_SELECT,
+        }),
+
+        // Total matching requests
+
+        this.prisma.request.count({
+          where,
+        }),
+
+        // NEW count
+
+        this.prisma.request.count({
+          where: {
+            AND: [
+              where,
+              {
+                status: RequestStatus.NEW,
+              },
+            ],
+          },
+        }),
+
+        // TRIAGED count
+
+        this.prisma.request.count({
+          where: {
+            AND: [
+              where,
+              {
+                status: RequestStatus.TRIAGED,
+              },
+            ],
+          },
+        }),
+
+        // ASSIGNED count
+
+        this.prisma.request.count({
+          where: {
+            AND: [
+              where,
+              {
+                status: RequestStatus.ASSIGNED,
+              },
+            ],
+          },
+        }),
+
+        // RESOLVED count
+
+        this.prisma.request.count({
+          where: {
+            AND: [
+              where,
+              {
+                status: RequestStatus.RESOLVED,
+              },
+            ],
+          },
+        }),
+
+        // CLOSED count
+
+        this.prisma.request.count({
+          where: {
+            AND: [
+              where,
+              {
+                status: RequestStatus.CLOSED,
+              },
+            ],
+          },
+        }),
+      ],
+      {
+        isolationLevel: 'RepeatableRead',
+      },
+    );
+
+    // Build filtered status summary
+
+    const statusCounts: Record<RequestStatus, number> = {
+      NEW: newCount,
+      TRIAGED: triagedCount,
+      ASSIGNED: assignedCount,
+      RESOLVED: resolvedCount,
+      CLOSED: closedCount,
+    };
+
+    // Calculate overdue indicators
+
+    const data = requests.map((request) => ({
+      ...request,
+
+      overdue: isOverdue(request.status, request.dueAt, now),
+    }));
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data,
+
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+
+      statusCounts,
+
+      asOf: now.toISOString(),
+    };
+  }
 }

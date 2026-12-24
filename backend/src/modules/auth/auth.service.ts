@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcryptjs';
@@ -14,10 +11,7 @@ import { JWT_EXPIRATION_SECONDS } from './auth.constants';
 
 @Injectable()
 export class AuthService {
-  private readonly dummyHashPromise = hash(
-    randomBytes(32).toString('hex'),
-    12,
-  );
+  private readonly dummyHashPromise = hash(randomBytes(32).toString('hex'), 12);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -26,9 +20,7 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     if (Buffer.byteLength(dto.password, 'utf8') > 72) {
-      throw new UnauthorizedException(
-        'Invalid email or password',
-      );
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -37,18 +29,12 @@ export class AuthService {
       },
     });
 
-    const passwordHash =
-      user?.passwordHash ?? (await this.dummyHashPromise);
+    const passwordHash = user?.passwordHash ?? (await this.dummyHashPromise);
 
-    const isPasswordValid = await compare(
-      dto.password,
-      passwordHash,
-    );
+    const isPasswordValid = await compare(dto.password, passwordHash);
 
     if (!user || !user.isActive || !isPasswordValid) {
-      throw new UnauthorizedException(
-        'Invalid email or password',
-      );
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     const authenticatedUser: AuthenticatedUser = {

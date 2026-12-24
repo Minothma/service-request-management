@@ -29,18 +29,11 @@ import { RecordProgressDto } from './dto/record-progress.dto';
 
 import { REQUEST_SELECT } from './requests.service';
 
-import {
-  calculateDueAt,
-  isOverdue,
-} from './utils/sla.utils';
+import { calculateDueAt, isOverdue } from './utils/sla.utils';
 
 type EventDetails = Omit<
   Prisma.RequestEventUncheckedCreateInput,
-  | 'id'
-  | 'requestId'
-  | 'actorId'
-  | 'sequence'
-  | 'occurredAt'
+  'id' | 'requestId' | 'actorId' | 'sequence' | 'occurredAt'
 >;
 
 @Injectable()
@@ -54,10 +47,7 @@ export class RequestLifecycleService {
   // 01. Role validation
   // ========================================================
 
-  private requireRole(
-    actor: AuthenticatedUser,
-    role: UserRole,
-  ): void {
+  private requireRole(actor: AuthenticatedUser, role: UserRole): void {
     if (actor.role !== role) {
       throw new ForbiddenException(
         'You do not have permission for this operation',
@@ -98,15 +88,10 @@ export class RequestLifecycleService {
     });
 
     if (!request) {
-      throw new NotFoundException(
-        'Service request not found',
-      );
+      throw new NotFoundException('Service request not found');
     }
 
-    this.ensureAccess(
-      request.assignedTechnicianId,
-      actor,
-    );
+    this.ensureAccess(request.assignedTechnicianId, actor);
 
     if (request.version !== expectedVersion) {
       throw new ConflictException(
@@ -136,15 +121,10 @@ export class RequestLifecycleService {
   // 05. Validate chronological mutation time
   // ========================================================
 
-  private mutationTime(
-    request: RequestRecord,
-  ): Date {
+  private mutationTime(request: RequestRecord): Date {
     const now = this.clock.now();
 
-    if (
-      now.getTime() <
-      request.updatedAt.getTime()
-    ) {
+    if (now.getTime() < request.updatedAt.getTime()) {
       throw new ConflictException(
         'Clock time is earlier than the last request update',
       );
@@ -200,14 +180,13 @@ export class RequestLifecycleService {
       },
     });
 
-    const updatedRequest =
-      await tx.request.findUniqueOrThrow({
-        where: {
-          id: request.id,
-        },
+    const updatedRequest = await tx.request.findUniqueOrThrow({
+      where: {
+        id: request.id,
+      },
 
-        select: REQUEST_SELECT,
-      });
+      select: REQUEST_SELECT,
+    });
 
     return {
       request: updatedRequest,
@@ -244,30 +223,19 @@ export class RequestLifecycleService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        const request = await this.loadForMutation(
-          tx,
-          id,
-          dto.version,
-          actor,
-        );
+        const request = await this.loadForMutation(tx, id, dto.version, actor);
 
         const now = this.mutationTime(request);
 
         switch (dto.status) {
-
           // ----------------------------------------------
           // NEW -> TRIAGED
           // ----------------------------------------------
 
           case RequestStatus.TRIAGED: {
-            this.requireRole(
-              actor,
-              UserRole.INTAKE_STAFF,
-            );
+            this.requireRole(actor, UserRole.INTAKE_STAFF);
 
-            this.requireStatus(request, [
-              RequestStatus.NEW,
-            ]);
+            this.requireStatus(request, [RequestStatus.NEW]);
 
             return this.persistMutation(
               tx,
@@ -281,9 +249,7 @@ export class RequestLifecycleService {
                 fromStatus: request.status,
                 toStatus: RequestStatus.TRIAGED,
 
-                notes:
-                  dto.notes ??
-                  'Request reviewed and triaged',
+                notes: dto.notes ?? 'Request reviewed and triaged',
               },
               now,
             );
@@ -295,10 +261,7 @@ export class RequestLifecycleService {
           // ----------------------------------------------
 
           case RequestStatus.ASSIGNED: {
-            this.requireRole(
-              actor,
-              UserRole.COORDINATOR,
-            );
+            this.requireRole(actor, UserRole.COORDINATOR);
 
             this.requireStatus(request, [
               RequestStatus.TRIAGED,
@@ -306,23 +269,20 @@ export class RequestLifecycleService {
             ]);
 
             if (!dto.assignedTechnicianId) {
-              throw new BadRequestException(
-                'Assigned technician is required',
-              );
+              throw new BadRequestException('Assigned technician is required');
             }
 
-            const technician =
-              await tx.user.findUnique({
-                where: {
-                  id: dto.assignedTechnicianId.toLowerCase(),
-                },
+            const technician = await tx.user.findUnique({
+              where: {
+                id: dto.assignedTechnicianId.toLowerCase(),
+              },
 
-                select: {
-                  id: true,
-                  role: true,
-                  isActive: true,
-                },
-              });
+              select: {
+                id: true,
+                role: true,
+                isActive: true,
+              },
+            });
 
             if (
               !technician ||
@@ -334,8 +294,7 @@ export class RequestLifecycleService {
               );
             }
 
-            const isReassignment =
-              request.status === RequestStatus.ASSIGNED;
+            const isReassignment = request.status === RequestStatus.ASSIGNED;
 
             if (
               isReassignment &&
@@ -362,18 +321,15 @@ export class RequestLifecycleService {
                 fromStatus: request.status,
                 toStatus: RequestStatus.ASSIGNED,
 
-                previousTechnicianId:
-                  request.assignedTechnicianId,
+                previousTechnicianId: request.assignedTechnicianId,
 
                 newTechnicianId: technician.id,
 
                 notes:
                   dto.notes ??
-                  (
-                    isReassignment
-                      ? 'Technician reassigned'
-                      : 'Technician assigned'
-                  ),
+                  (isReassignment
+                    ? 'Technician reassigned'
+                    : 'Technician assigned'),
               },
               now,
             );
@@ -384,22 +340,14 @@ export class RequestLifecycleService {
           // ----------------------------------------------
 
           case RequestStatus.RESOLVED: {
-            this.requireRole(
-              actor,
-              UserRole.TECHNICIAN,
-            );
+            this.requireRole(actor, UserRole.TECHNICIAN);
 
-            this.requireStatus(request, [
-              RequestStatus.ASSIGNED,
-            ]);
+            this.requireStatus(request, [RequestStatus.ASSIGNED]);
 
-            const resolutionNotes =
-              dto.resolutionNotes?.trim();
+            const resolutionNotes = dto.resolutionNotes?.trim();
 
             if (!resolutionNotes) {
-              throw new BadRequestException(
-                'Resolution notes are required',
-              );
+              throw new BadRequestException('Resolution notes are required');
             }
 
             return this.persistMutation(
@@ -426,31 +374,20 @@ export class RequestLifecycleService {
           // ----------------------------------------------
 
           case RequestStatus.CLOSED: {
-            this.requireRole(
-              actor,
-              UserRole.COORDINATOR,
-            );
+            this.requireRole(actor, UserRole.COORDINATOR);
 
-            this.requireStatus(request, [
-              RequestStatus.RESOLVED,
-            ]);
+            this.requireStatus(request, [RequestStatus.RESOLVED]);
 
-            if (
-              !request.resolutionNotes?.trim() ||
-              !request.resolvedAt
-            ) {
+            if (!request.resolutionNotes?.trim() || !request.resolvedAt) {
               throw new ConflictException(
                 'A request cannot be closed without resolution details',
               );
             }
 
-            const closureNotes =
-              dto.notes?.trim();
+            const closureNotes = dto.notes?.trim();
 
             if (!closureNotes) {
-              throw new BadRequestException(
-                'Closure notes are required',
-              );
+              throw new BadRequestException('Closure notes are required');
             }
 
             return this.persistMutation(
@@ -497,36 +434,21 @@ export class RequestLifecycleService {
     dto: UpdateRequestDto,
     actor: AuthenticatedUser,
   ) {
-    this.requireRole(
-      actor,
-      UserRole.INTAKE_STAFF,
-    );
+    this.requireRole(actor, UserRole.INTAKE_STAFF);
 
     return this.prisma.$transaction(
       async (tx) => {
-        const request = await this.loadForMutation(
-          tx,
-          id,
-          dto.version,
-          actor,
-        );
+        const request = await this.loadForMutation(tx, id, dto.version, actor);
 
-        this.requireStatus(request, [
-          RequestStatus.NEW,
-          RequestStatus.TRIAGED,
-        ]);
+        this.requireStatus(request, [RequestStatus.NEW, RequestStatus.TRIAGED]);
 
-        const category =
-          dto.category ?? request.category;
+        const category = dto.category ?? request.category;
 
-        const title =
-          dto.title ?? request.title;
+        const title = dto.title ?? request.title;
 
-        const description =
-          dto.description ?? request.description;
+        const description = dto.description ?? request.description;
 
-        const priority =
-          dto.priority ?? request.priority;
+        const priority = dto.priority ?? request.priority;
 
         // Reject updates that do not modify any field
 
@@ -537,19 +459,14 @@ export class RequestLifecycleService {
           priority !== request.priority;
 
         if (!hasChanges) {
-          throw new BadRequestException(
-            'No request details have changed',
-          );
+          throw new BadRequestException('No request details have changed');
         }
 
         // Recalculate SLA using original creation time
 
         const dueAt =
           priority !== request.priority
-            ? calculateDueAt(
-                request.createdAt,
-                priority,
-              )
+            ? calculateDueAt(request.createdAt, priority)
             : request.dueAt;
 
         const now = this.mutationTime(request);
@@ -572,8 +489,7 @@ export class RequestLifecycleService {
             fromStatus: request.status,
             toStatus: request.status,
 
-            notes:
-              'Request details corrected by intake staff',
+            notes: 'Request details corrected by intake staff',
 
             metadata: {
               before: {
@@ -612,23 +528,13 @@ export class RequestLifecycleService {
     dto: RecordProgressDto,
     actor: AuthenticatedUser,
   ) {
-    this.requireRole(
-      actor,
-      UserRole.TECHNICIAN,
-    );
+    this.requireRole(actor, UserRole.TECHNICIAN);
 
     return this.prisma.$transaction(
       async (tx) => {
-        const request = await this.loadForMutation(
-          tx,
-          id,
-          dto.version,
-          actor,
-        );
+        const request = await this.loadForMutation(tx, id, dto.version, actor);
 
-        this.requireStatus(request, [
-          RequestStatus.ASSIGNED,
-        ]);
+        this.requireStatus(request, [RequestStatus.ASSIGNED]);
 
         const now = this.mutationTime(request);
 
@@ -661,79 +567,66 @@ export class RequestLifecycleService {
   // 10. Get request details and chronological history
   // ========================================================
 
-  async findOne(
-    id: string,
-    actor: AuthenticatedUser,
-  ) {
-    const request =
-      await this.prisma.request.findUnique({
-        where: {
-          id,
-        },
+  async findOne(id: string, actor: AuthenticatedUser) {
+    const request = await this.prisma.request.findUnique({
+      where: {
+        id,
+      },
 
-        select: {
-          ...REQUEST_SELECT,
+      select: {
+        ...REQUEST_SELECT,
 
-          events: {
-            orderBy: {
-              sequence: 'asc',
+        events: {
+          orderBy: {
+            sequence: 'asc',
+          },
+
+          select: {
+            id: true,
+            sequence: true,
+            type: true,
+            fromStatus: true,
+            toStatus: true,
+            notes: true,
+            metadata: true,
+            occurredAt: true,
+
+            actor: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
             },
 
-            select: {
-              id: true,
-              sequence: true,
-              type: true,
-              fromStatus: true,
-              toStatus: true,
-              notes: true,
-              metadata: true,
-              occurredAt: true,
-
-              actor: {
-                select: {
-                  id: true,
-                  name: true,
-                  role: true,
-                },
+            previousTechnician: {
+              select: {
+                id: true,
+                name: true,
               },
+            },
 
-              previousTechnician: {
-                select: {
-                  id: true,
-                  name: true,
-                },
-              },
-
-              newTechnician: {
-                select: {
-                  id: true,
-                  name: true,
-                },
+            newTechnician: {
+              select: {
+                id: true,
+                name: true,
               },
             },
           },
         },
-      });
+      },
+    });
 
     if (!request) {
-      throw new NotFoundException(
-        'Service request not found',
-      );
+      throw new NotFoundException('Service request not found');
     }
 
-    this.ensureAccess(
-      request.assignedTechnicianId,
-      actor,
-    );
+    this.ensureAccess(request.assignedTechnicianId, actor);
 
     return {
       ...request,
 
-      overdue: isOverdue(
-        request.status,
-        request.dueAt,
-        this.clock.now(),
-      ),
+      overdue: isOverdue(request.status, request.dueAt, this.clock.now()),
     };
   }
 }

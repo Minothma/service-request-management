@@ -5,9 +5,7 @@ import { UserRole } from '../../generated/prisma/enums';
 
 @Injectable()
 export class UsersService {
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async findEligibleTechnicians() {
     return this.prisma.user.findMany({
@@ -21,10 +19,7 @@ export class UsersService {
         name: true,
       },
 
-      orderBy: [
-        { name: 'asc' },
-        { id: 'asc' },
-      ],
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
   }
 }

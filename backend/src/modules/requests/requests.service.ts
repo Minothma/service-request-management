@@ -19,17 +19,13 @@ import {
 
 import { ClockService } from '../../common/clock/clock.service';
 
-import type {
-  AuthenticatedUser,
-} from '../auth/auth.types';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 import { CreateRequestDto } from './dto/create-request.dto';
 
 import { calculateDueAt } from './utils/sla.utils';
 
-import {
-  createRequestFingerprint,
-} from './utils/request-fingerprint';
+import { createRequestFingerprint } from './utils/request-fingerprint';
 
 // ============================================================
 // Public request response fields
@@ -124,23 +120,16 @@ export class RequestsService {
     fingerprint: string,
   ) {
     if (existing.createdById !== actorId) {
-      throw new ConflictException(
-        'Client request ID has already been used',
-      );
+      throw new ConflictException('Client request ID has already been used');
     }
 
-    if (
-      existing.creationFingerprint !== fingerprint
-    ) {
+    const { creationFingerprint, ...request } = existing;
+
+    if (creationFingerprint !== fingerprint) {
       throw new ConflictException(
         'Client request ID was already used for different request data',
       );
     }
-
-    const {
-      creationFingerprint,
-      ...request
-    } = existing;
 
     return {
       request,
@@ -152,10 +141,7 @@ export class RequestsService {
   // 02. Create service request
   // ========================================================
 
-  async create(
-    dto: CreateRequestDto,
-    actor: AuthenticatedUser,
-  ) {
+  async create(dto: CreateRequestDto, actor: AuthenticatedUser) {
     // Enforce actor permissions
 
     if (actor.role !== UserRole.INTAKE_STAFF) {
@@ -167,14 +153,11 @@ export class RequestsService {
     // Normalize the creation payload
 
     const input: CreateRequestDto = {
-      clientRequestId:
-        dto.clientRequestId.toLowerCase(),
+      clientRequestId: dto.clientRequestId.toLowerCase(),
 
-      customerId:
-        dto.customerId.toLowerCase(),
+      customerId: dto.customerId.toLowerCase(),
 
-      serviceLocationId:
-        dto.serviceLocationId.toLowerCase(),
+      serviceLocationId: dto.serviceLocationId.toLowerCase(),
 
       category: dto.category.trim(),
       title: dto.title.trim(),
@@ -183,46 +166,37 @@ export class RequestsService {
       priority: dto.priority,
     };
 
-    const fingerprint =
-      createRequestFingerprint(input);
+    const fingerprint = createRequestFingerprint(input);
 
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-
           // ----------------------------------------------
           // A. Check for an existing client request ID
           // ----------------------------------------------
 
-          const existing =
-            await tx.request.findUnique({
-              where: {
-                clientRequestId:
-                  input.clientRequestId,
-              },
+          const existing = await tx.request.findUnique({
+            where: {
+              clientRequestId: input.clientRequestId,
+            },
 
-              select: REPLAY_SELECT,
-            });
+            select: REPLAY_SELECT,
+          });
 
           if (existing) {
-            return this.replayExistingRequest(
-              existing,
-              actor.id,
-              fingerprint,
-            );
+            return this.replayExistingRequest(existing, actor.id, fingerprint);
           }
 
           // ----------------------------------------------
           // B. Validate selected customer
           // ----------------------------------------------
 
-          const customers =
-            await tx.$queryRaw<
-              {
-                id: string;
-                status: CustomerStatus;
-              }[]
-            >`
+          const customers = await tx.$queryRaw<
+            {
+              id: string;
+              status: CustomerStatus;
+            }[]
+          >`
               SELECT
                 "id",
                 "status"::text AS status
@@ -235,15 +209,10 @@ export class RequestsService {
           const customer = customers[0];
 
           if (!customer) {
-            throw new NotFoundException(
-              'Customer not found',
-            );
+            throw new NotFoundException('Customer not found');
           }
 
-          if (
-            customer.status !==
-            CustomerStatus.ACTIVE
-          ) {
+          if (customer.status !== CustomerStatus.ACTIVE) {
             throw new ConflictException(
               'Cannot create a request for an inactive customer',
             );
@@ -253,20 +222,19 @@ export class RequestsService {
           // C. Validate customer-location ownership
           // ----------------------------------------------
 
-          const location =
-            await tx.serviceLocation.findUnique({
-              where: {
-                customerId_id: {
-                  customerId: input.customerId,
-                  id: input.serviceLocationId,
-                },
+          const location = await tx.serviceLocation.findUnique({
+            where: {
+              customerId_id: {
+                customerId: input.customerId,
+                id: input.serviceLocationId,
               },
+            },
 
-              select: {
-                id: true,
-                customerId: true,
-              },
-            });
+            select: {
+              id: true,
+              customerId: true,
+            },
+          });
 
           if (!location) {
             throw new BadRequestException(
@@ -280,68 +248,56 @@ export class RequestsService {
 
           const createdAt = this.clock.now();
 
-          const dueAt = calculateDueAt(
-            createdAt,
-            input.priority,
-          );
+          const dueAt = calculateDueAt(createdAt, input.priority);
 
           // ----------------------------------------------
           // E. Generate unique request reference
           // ----------------------------------------------
 
-          const sequence =
-            await tx.$queryRaw<
-              { value: bigint }[]
-            >`
+          const sequence = await tx.$queryRaw<{ value: bigint }[]>`
               SELECT nextval(
                 'request_reference_seq'
               ) AS value
             `;
 
-          const reference =
-            `REQ-${sequence[0].value
-              .toString()
-              .padStart(6, '0')}`;
+          const reference = `REQ-${sequence[0].value
+            .toString()
+            .padStart(6, '0')}`;
 
           // ----------------------------------------------
           // F. Persist service request
           // ----------------------------------------------
 
-          const request =
-            await tx.request.create({
-              data: {
-                reference,
+          const request = await tx.request.create({
+            data: {
+              reference,
 
-                clientRequestId:
-                  input.clientRequestId,
+              clientRequestId: input.clientRequestId,
 
-                creationFingerprint:
-                  fingerprint,
+              creationFingerprint: fingerprint,
 
-                customerId:
-                  input.customerId,
+              customerId: input.customerId,
 
-                serviceLocationId:
-                  input.serviceLocationId,
+              serviceLocationId: input.serviceLocationId,
 
-                createdById: actor.id,
+              createdById: actor.id,
 
-                category: input.category,
-                title: input.title,
-                description: input.description,
+              category: input.category,
+              title: input.title,
+              description: input.description,
 
-                priority: input.priority,
-                status: RequestStatus.NEW,
+              priority: input.priority,
+              status: RequestStatus.NEW,
 
-                createdAt,
-                dueAt,
-                updatedAt: createdAt,
+              createdAt,
+              dueAt,
+              updatedAt: createdAt,
 
-                version: 1,
-              },
+              version: 1,
+            },
 
-              select: REQUEST_SELECT,
-            });
+            select: REQUEST_SELECT,
+          });
 
           // ----------------------------------------------
           // G. Create initial activity event
@@ -352,16 +308,13 @@ export class RequestsService {
               requestId: request.id,
               actorId: actor.id,
 
-              type:
-                RequestEventType.CREATED,
+              type: RequestEventType.CREATED,
 
               sequence: 1,
 
-              toStatus:
-                RequestStatus.NEW,
+              toStatus: RequestStatus.NEW,
 
-              notes:
-                'Service request created',
+              notes: 'Service request created',
 
               occurredAt: createdAt,
             },
@@ -383,32 +336,24 @@ export class RequestsService {
         },
       );
     } catch (error) {
-
       // ----------------------------------------------
       // Handle concurrent duplicate submissions
       // ----------------------------------------------
 
       if (
-        error instanceof
-          Prisma.PrismaClientKnownRequestError &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        const existing =
-          await this.prisma.request.findUnique({
-            where: {
-              clientRequestId:
-                input.clientRequestId,
-            },
+        const existing = await this.prisma.request.findUnique({
+          where: {
+            clientRequestId: input.clientRequestId,
+          },
 
-            select: REPLAY_SELECT,
-          });
+          select: REPLAY_SELECT,
+        });
 
         if (existing) {
-          return this.replayExistingRequest(
-            existing,
-            actor.id,
-            fingerprint,
-          );
+          return this.replayExistingRequest(existing, actor.id, fingerprint);
         }
       }
 

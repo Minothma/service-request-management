@@ -17,9 +17,7 @@ import type { AuthenticatedUser } from './auth.types';
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   @Public()
   @Post('login')
@@ -29,9 +27,7 @@ export class AuthController {
   }
 
   @Get('me')
-  getProfile(
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
+  getProfile(@CurrentUser() user: AuthenticatedUser) {
     return user;
   }
 }

@@ -8,9 +8,7 @@ import {
   IsEnum,
 } from 'class-validator';
 
-import {
-  Priority,
-} from '../../../generated/prisma/enums';
+import { Priority } from '../../../generated/prisma/enums';
 
 export class CreateRequestDto {
   @IsUUID()
