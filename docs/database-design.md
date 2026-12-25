@@ -493,7 +493,7 @@ Remaining verification:
 - Dedicated transaction failure injection (TC-17).
 - Independent conflicting lifecycle mutations (TC-21).
 - Dedicated customer deletion-attempt verification (TC-20 is partial).
-- Fresh installation from a new checkout.
+- Independent evaluator-run setup on a separate host.
 
 Database constraints complement, rather than replace, application permissions, eligibility rules and workflow validation. See [Assumptions and Limitations](assumptions-and-limitations.md) for other limitations.
 
@@ -503,4 +503,4 @@ The ServiceDesk relational database provides a structured foundation for custome
 
 PostgreSQL constraints protect critical data relationships, while Prisma provides type-safe database access within the NestJS modular monolith architecture.
 
-The implemented migration history and repeatable seed data support reproducible local development and the verified business workflow. Independent fresh-installation verification remains outstanding.
+The implemented migration history and repeatable seed data support reproducible local development and the verified business workflow. Fresh-clone database setup, migrations, seed and browser smoke checks passed using a separate review database.

@@ -530,3 +530,36 @@ frontend and verified against persisted PostgreSQL request and
 event records.
 
 Remaining verification limitations are explicitly documented.
+## 13. Fresh Installation Verification — 25 December 2026
+
+Verification was performed using a fresh GitHub clone at commit 25f23fe,
+a separate empty PostgreSQL database named servicedesk_review, and newly
+generated local environment configuration. The existing healthy PostgreSQL
+container was reused.
+
+| Verification | Actual Result | Status |
+|---|---|---|
+| GitHub repository clone | Successful | PASS |
+| Backend dependency installation | Successful | PASS |
+| Prisma schema validation | Valid | PASS |
+| Prisma Client generation | Version 7.10.1 generated | PASS |
+| Database migrations | Both migrations applied successfully | PASS |
+| Database seed | 4 users, 3 customers, 7 contacts, 4 locations, 4 requests, 11 events | PASS |
+| Backend build | Successful | PASS |
+| Frontend dependency installation | Successful | PASS |
+| Frontend build | Successful | PASS |
+| Intake Staff authentication | Successful browser login | PASS |
+| Service request queue | Four seeded requests displayed | PASS |
+| Customer directory | Three fictional customers displayed | PASS |
+| SLA indicators | Overdue open request marked; closed request not marked | PASS |
+
+Installation produced dependency deprecation, peer dependency and Node.js
+engine compatibility warnings. Both builds and the recorded browser smoke
+checks completed successfully. No new major dependency upgrades were applied.
+
+The demonstration database contains the fictional seed data. The fresh
+installation did not modify the existing development database.
+
+This verification confirms fresh-clone installation, database initialization,
+build execution and browser smoke behavior. It does not replace the existing
+automated acceptance suite or verify a separate fresh Docker host.

@@ -86,7 +86,7 @@ Repeated seed execution preserved the fixture counts under the recorded baseline
 | Backend/frontend build, TypeScript, lint | Recorded successful |
 | Production dependency audit | Both reported zero findings after targeted backend overrides |
 | Full backend dependency audit | 19 moderate findings remain |
-| Fresh clone setup | Not independently verified |
+| Fresh clone setup | Candidate-executed installation and browser smoke checks passed |
 | Final video | Pending |
 
 AI suggestions were corrected when execution revealed errors: the Prisma/Jest generated-module handling, lint issues and incompatible forced package upgrades were resolved by the candidate with AI guidance and followed by recorded verification. This is an example of why AI output must be checked rather than accepted automatically.
@@ -95,7 +95,7 @@ See [Test Evidence](test-evidence.md), [Test Plan](test-plan.md) and [Requiremen
 
 ## 6. Remaining gaps and limitations
 
-The recorded suite does not cover every scenario. Dedicated database failure injection (TC-17) and conflicting lifecycle-update concurrency (TC-21) have not been executed. Customer deletion-attempt evidence (TC-20) is partial. Dedicated token-expiry and inactive-user tests, comprehensive performance/accessibility/security testing and independent fresh setup remain outstanding. E2E execution shows VM Modules and PostgreSQL driver warnings. See [Assumptions and Limitations](assumptions-and-limitations.md).
+The recorded suite does not cover every scenario. Dedicated database failure injection (TC-17) and conflicting lifecycle-update concurrency (TC-21) have not been executed. Customer deletion-attempt evidence (TC-20) is partial. Dedicated token-expiry and inactive-user tests, comprehensive performance/accessibility/security testing and independent evaluator-run setup remain outstanding. E2E execution shows VM Modules and PostgreSQL driver warnings. See [Assumptions and Limitations](assumptions-and-limitations.md).
 
 The final documentation review used the uploaded archive containing the README, twelve documentation files, Prisma schema and E2E test source together with prior shared outputs. The archive did not contain all application source files or a runnable installation; the review was not an independent full code audit.
 

@@ -251,7 +251,7 @@ PostgreSQL runs in Docker Compose (default host binding 127.0.0.1:5433 mapped to
 | Build/quality | Backend and frontend builds, TypeScript checks and lint succeeded in the recorded environment |
 | Dependency review | npm audit --omit=dev reported zero findings for both applications after targeted backend overrides |
 
-The E2E tests use a dedicated PostgreSQL database, real app routes and database assertions. Tests cover invalid cross-customer associations, role/lifecycle enforcement, deterministic deadlines and concurrent idempotent creation. Dedicated failure injection, conflicting lifecycle updates, token expiration and inactive-account authentication are not independently verified. Full backend audit retains 19 moderate development-toolchain findings; Node VM Modules and PostgreSQL driver warnings were observed. A fresh checkout setup and final video are pending. See [Test Evidence](test-evidence.md) and [Requirement-to-Test Mapping](requirement-test-mapping.md).
+The E2E tests use a dedicated PostgreSQL database, real app routes and database assertions. Tests cover invalid cross-customer associations, role/lifecycle enforcement, deterministic deadlines and concurrent idempotent creation. Dedicated failure injection, conflicting lifecycle updates, token expiration and inactive-account authentication are not independently verified. Full backend audit retains 19 moderate development-toolchain findings; Node VM Modules and PostgreSQL driver warnings were observed. Fresh checkout installation, isolated database migration, builds and browser smoke checks passed. The final video remains pending. See [Test Evidence](test-evidence.md) and [Requirement-to-Test Mapping](requirement-test-mapping.md).
 
 ## 14. Architecture decision records
 

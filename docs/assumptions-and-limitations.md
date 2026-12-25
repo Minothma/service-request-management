@@ -74,7 +74,7 @@ The authoritative operation rules appear in [Lifecycle Rules](lifecycle-rules.md
 | LIM-18 | No customer hard deletion | Deactivate incorrect or inactive customer records instead. |
 | LIM-19 | Single backend deployment unit | Modules cannot scale independently; responsibilities are separated inside the monolith. |
 | LIM-20 | No production-scale performance guarantee | Pagination and indexes support the prototype; no comprehensive load tests. |
-| LIM-21 | Local environment prerequisites | Correct Node.js, dependencies, Docker, environment configuration and database migrations are required. Independent fresh setup remains to be verified. |
+| LIM-21 | Local environment prerequisites | Correct Node.js, dependencies, Docker, environment configuration and database migrations are required. Candidate-executed fresh checkout verification passed using an isolated database. |
 | LIM-22 | Limited operational monitoring | No advanced production observability or alerting stack. |
 | LIM-23 | Browser client IDs are not persisted across full reloads | Backend idempotency works when the original client ID is resubmitted. |
 | LIM-24 | No comprehensive security, accessibility or cross-browser test suite | The recorded functional and code-quality checks do not establish production readiness. |
@@ -101,7 +101,7 @@ No real customer information is required or intended for submission. Any persona
 | RSK-06 | Incorrect SLA boundaries | Injected clock plus automated before/equal/after verification. |
 | RSK-07 | Partial database changes | Transactional request/event updates; tested business rejection paths; dedicated failure injection remains NOT RUN. |
 | RSK-08 | Conflicting request mutations | Optimistic version checks; dedicated conflicting-update test remains NOT RUN. |
-| RSK-09 | Environment differences | Lockfiles, example configurations and setup instructions; fresh-clone run remains pending. |
+| RSK-09 | Environment differences | Lockfiles, example configurations and setup instructions; fresh-clone installation and browser smoke checks passed. |
 | RSK-10 | Unverified AI suggestions | Candidate-executed builds, tests, manual and SQL checks; residual risks and unfinished tests disclosed. |
 | RSK-11 | Scope creep | Excluded unrelated features; focused on mandatory criteria. |
 | RSK-12 | Documentation inconsistency | Final docs synchronized against recorded implementation and verification; review before submission. |
@@ -119,7 +119,7 @@ As of 25 December 2026, the requirements, architecture, database schema/migratio
 | Backend/frontend builds, TypeScript and lint | Recorded successful |
 | Production dependency audit | Recorded zero findings for both applications |
 | Full backend dependency audit | 19 moderate findings |
-| Independent fresh checkout | Not yet verified |
+| Fresh checkout | PASS - candidate-executed verification |
 | 3–5 minute demonstration recording | Not yet completed |
 
 A passed test confirms the tested scenario, not every possible edge case. [Test Evidence](test-evidence.md) and [Requirement-to-Test Mapping](requirement-test-mapping.md) are the authoritative source for actual test results. No test is marked passed merely because an implementation mechanism exists.
@@ -132,7 +132,7 @@ A passed test confirms the tested scenario, not every possible edge case. [Test 
 - Token expiry and inactive-account authentication are not independently tested in the recorded automated suite.
 - No exhaustive performance, penetration, accessibility or cross-browser testing.
 - Development-toolchain audit findings and runtime warnings remain disclosed.
-- Complete a fresh installation verification and capture a fictional-data-only demonstration before submission.
+- Capture a fictional-data-only demonstration before submission.
 
 No mandatory acceptance criterion failed in the recorded suite. That does not establish that the system is defect-free or ready for production.
 
