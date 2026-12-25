@@ -384,6 +384,13 @@ Suggested failure demonstrations include invalid location ownership,
 unauthorized lifecycle actions, missing resolution notes, and repeated
 request submission.
 
+### Recorded Demonstration
+
+The recorded demonstration covers the main service request workflow, role-based operations, SLA monitoring, and failure scenarios.
+
+- **Duration:** 4 minutes 58 seconds
+- **Demo video:** [Watch the ServiceDesk demonstration](https://drive.google.com/file/d/1fjaTSzW3tXRy-qyIrDu4V2TuZ-kGZQMl/view?usp=sharing)
+
 ## 11. Running Automated Tests
 
 ### 11.1 Unit tests
