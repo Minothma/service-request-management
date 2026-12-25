@@ -265,7 +265,7 @@ Database migration execution, constraint creation, and sample data insertion hav
 
 The seeded customer-location relationships were confirmed through direct PostgreSQL queries.
 
-Further negative relationship tests, authorization tests, and lifecycle acceptance tests are required during backend implementation.
+The subsequent E2E suite passed AC01-02 (cross-customer location rejection), AC02-01 (authorization, lifecycle and event history), and AC04-02 (concurrent idempotent creation). See [Test Evidence](test-evidence.md). Dedicated transaction failure injection and conflicting lifecycle-update tests remain unexecuted. The diagram describes the implemented Prisma schema; browser rendering and fresh-installation verification are separate checks.
 
 ## 13. Conclusion
 

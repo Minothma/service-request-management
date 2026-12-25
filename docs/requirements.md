@@ -1,4 +1,3 @@
-
 # Software Requirements Specification
 
 ## Customer and Service Request Management System
@@ -9,9 +8,9 @@
 | Assessment Reference | SE-03 / Software Engineering |
 | Assessment Provider | Neirah Tech Solution |
 | Prepared By | Minothma Sithumini |
-| Document Version | 1.0 |
-| Date | 22 December 2026 |
-| Document Status | Initial Requirements Baseline |
+| Document Version | 1.1 |
+| Date | 25 December 2026 |
+| Document Status | Requirements baseline reconciled with implementation |
 
 ---
 
@@ -21,7 +20,7 @@
 
 A field service company requires a centralized system to manage customer information, service locations, and service requests.
 
-The proposed Customer and Service Request Management System provides a structured workflow for office staff and technicians, covering customer registration, request intake, triage, technician assignment, resolution, and closure.
+The Customer and Service Request Management System provides a structured workflow for office staff and technicians, covering customer registration, request intake, triage, technician assignment, resolution, and closure.
 
 The system is intended to be a locally runnable and independently demonstrable prototype that enforces business rules, maintains data integrity, prevents unauthorized operations, and recovers safely from failed operations.
 
@@ -70,7 +69,7 @@ These identifiers are project-specific and are not official identifiers assigned
 
 ### 2.1 In Scope
 
-The following features are included in the proposed system:
+The following features are included in the system:
 
 - Staff authentication and role-based authorization.
 - Customer registration and directory management.
@@ -256,7 +255,7 @@ Source: Assessment Sections 2.4, 3.04, 3.05, 4, and 7.
 
 Source: Assessment Sections 3.03, 4, and 7.
 
-Staff authentication is introduced as the proposed mechanism for enforcing the assessment's role and ownership restrictions.
+Staff authentication is implemented as the mechanism for enforcing the assessment's role and ownership restrictions.
 
 | ID | Requirement |
 |---|---|
@@ -377,7 +376,7 @@ Reassignment does not introduce a new lifecycle status. It updates the assigned 
 
 Progress updates are recorded as request events without introducing an additional lifecycle state.
 
-The CLOSED status is treated as a terminal state within the proposed prototype.
+The CLOSED status is treated as a terminal state within the prototype.
 
 ---
 
@@ -401,7 +400,7 @@ dueAt = createdAt + SLA duration
 
 The system shall use UTC timestamps for SLA calculations.
 
-The proposed SLA policy uses continuous calendar hours rather than business hours.
+The SLA policy uses continuous calendar hours rather than business hours.
 
 ### 7.3 Overdue Calculation
 
@@ -711,11 +710,9 @@ Failed and unfinished tests shall be reported transparently.
 
 ### 12.7 Current Verification Status
 
-All test cases in this document are currently planned and have not been executed.
+The requirements and test identifiers above are retained from the original design baseline. Actual results are recorded separately in [Test Evidence](test-evidence.md) and the [Requirement-to-Test Mapping](requirement-test-mapping.md).
 
-Actual results shall be recorded in `test-evidence.md` after implementation and verification.
-
-The complete requirement-to-test mapping shall be maintained in `requirement-test-mapping.md`.
+The latest recorded local execution passed 20 unit tests and 11 end-to-end tests, including AC-01 to AC-04. Manual browser and database checks cover the customer, request and role-based workflow. TC-17 (dedicated transaction failure injection) and TC-21 (conflicting concurrent lifecycle updates) have not been executed; TC-20 is partially verified. A passed acceptance suite does not establish exhaustive coverage.
 
 ---
 
@@ -723,7 +720,7 @@ The complete requirement-to-test mapping shall be maintained in `requirement-tes
 
 The following assumptions and design decisions are introduced to address implementation details that are not fully specified in the assessment brief.
 
-| ID | Area | Proposed Decision |
+| ID | Area | Design Decision |
 |---|---|---|
 | ASM-01 | Authentication | JWT-based staff authentication will be used. |
 | ASM-02 | Technician Eligibility | An active staff account with the Technician role will be considered eligible. |
@@ -741,22 +738,18 @@ The following assumptions and design decisions are introduced to address impleme
 | ASM-14 | Architecture | The backend will follow a modular monolith architecture. |
 | ASM-15 | Deployment | The prototype will support a locally runnable environment. |
 
-### 13.1 Pending Policy Decisions
+### 13.1 Implemented Policy Decisions
 
-The following proposed policies require confirmation during detailed system design:
-
-| Area | Initial Proposal |
+| Area | Implemented decision |
 |---|---|
-| Priority Changes | Recalculate the SLA deadline using the original creation timestamp and the corrected priority. |
-| Idempotency Payload Conflicts | Return a conflict response when an existing client request ID is reused with a different creation payload. Preserve the original request. |
-| Inactive Customers | Prevent new requests for inactive customers while preserving existing service history. |
-| Editable Request Fields | Allow category, title, description, priority, and valid service location corrections before assignment. |
-| Search Fields | Support searching by request reference, customer name, title, and location. |
-| Phone Normalization | Normalize supported Sri Lankan phone number formats to a consistent international representation. |
+| Priority changes | Recalculate the SLA deadline from the original creation timestamp. |
+| Idempotency payload conflicts | Return HTTP 409 when the same client request ID is reused with a different creation payload; preserve the original request. |
+| Inactive customers | Reject new requests and new service locations; retain the existing history. |
+| Editable request fields | Intake Staff can correct category, title, description and priority in NEW or TRIAGED; customer and service location associations remain unchanged. |
+| Search fields | Search request reference, title, customer name and service location information within the authorized queue. |
+| Phone normalization | Normalize valid supported phone inputs to international format before duplicate checks; Sri Lanka is the default region for national numbers. |
 
-These proposals are not additional mandatory requirements imposed by the assessment provider.
-
-Any changes shall be reflected in the relevant design documents and test cases.
+These implementation choices address details not prescribed by the original brief. See [Lifecycle Rules](lifecycle-rules.md), [API Documentation](api-documentation.md) and [Assumptions and Limitations](assumptions-and-limitations.md) for the current behavior.
 
 ---
 
@@ -769,14 +762,14 @@ The selected technology stack is:
 | Frontend | Next.js |
 | Backend | NestJS |
 | Programming Language | TypeScript |
-| UI Styling | Tailwind CSS and shadcn/ui |
+| UI Styling | Tailwind CSS |
 | Database | PostgreSQL |
 | ORM | Prisma |
 | Authentication | JWT and bcrypt |
 | Authorization | Role-Based Access Control |
 | Input Validation | class-validator |
 | Backend Testing | Jest and Supertest |
-| API Documentation | Swagger / OpenAPI |
+| API Documentation | Markdown REST API documentation |
 | Local Environment | Docker Compose |
 | Version Control | Git and GitHub |
 
@@ -899,6 +892,7 @@ Source document: `SE-03_customer_and_service_request_management.pdf`
 | Version | Date | Description |
 |---|---|---|
 | 1.0 | 22 December 2026 | Initial requirements baseline prepared from the SE-03 assessment brief. |
+| 1.1 | 25 December 2026 | Reconciled implementation policies, technology choices and recorded verification; retained original requirement and test identifiers. |
 
 ---
 

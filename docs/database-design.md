@@ -314,7 +314,7 @@ The intended behaviour is:
 3. Reusing an identifier for a different payload is rejected.
 4. Concurrent submissions are protected by database uniqueness.
 
-The database fields and uniqueness constraint are implemented. Complete API-level idempotency handling and concurrency tests are pending.
+The database fields, uniqueness constraint and API replay handling are implemented. AC04-01 and AC04-02 passed, verifying sequential replay, conflicts, and independent concurrent submissions with one persisted request and creation event.
 
 ## 14. SLA Deadline Design
 
@@ -345,17 +345,17 @@ The database seed uses the following fixed demonstration instant:
 
 2026-01-15T12:00:00.000Z
 
-The fixed instant supports reproducible SLA boundary tests. Application-level clock injection remains a separate backend implementation task.
+The fixed instant supports reproducible SLA boundary tests. The application uses ClockService, including an optional fixed demonstration clock outside production. The E2E suite overrides the clock to test immediately before, exactly at, and after the deadline.
 
 ## 16. Concurrency and Transaction Design
 
-The version field is available for optimistic concurrency control.
+The version field supports optimistic concurrency control. Lifecycle mutations use version-based conditional updates and record corresponding events in the same transaction.
 
-Request mutations and corresponding RequestEvent records should be written within a single database transaction.
+Request mutations and corresponding RequestEvent records are written within a single database transaction.
 
-A rejected operation should leave neither a partial request update nor an incomplete event history.
+A rejected operation is required to leave neither a partial request update nor an incomplete event history.
 
-Database uniqueness and foreign keys provide structural protection. Full transactional lifecycle services and independent concurrent request tests remain to be implemented.
+Database uniqueness and foreign keys provide structural protection. Transactional lifecycle services and concurrent idempotent request creation are implemented; AC01-02, AC02-01, AC04-01 and AC04-02 include persisted-state checks. Dedicated injected database failures and conflicting concurrent lifecycle updates remain untested.
 
 ## 17. Database Migration Management
 
@@ -377,9 +377,9 @@ Both migrations have been successfully applied.
 
 Run from the backend directory:
 
-    npx prisma migrate status
-    npx prisma migrate deploy
-    npx prisma generate
+    npx prisma migrate status --config prisma7.config.ts
+    npx prisma migrate deploy --config prisma7.config.ts
+    npx prisma generate --config prisma7.config.ts
 
 Applied migration files must not be modified. Future database changes should be introduced through additional migrations.
 
@@ -421,7 +421,7 @@ The seed script preserves existing fixture records when executed repeatedly. It 
 
 Run the seed from the backend directory after configuring DATABASE_URL and a local SEED_PASSWORD:
 
-    npx prisma db seed
+    npx prisma db seed --config prisma7.config.ts
 
 ## 19. Implementation Verification
 
@@ -482,24 +482,20 @@ These checks verify database setup and fixture consistency. They do not constitu
 
 Detailed requirement-to-test mappings are maintained separately.
 
-## 21. Known Limitations and Remaining Work
+## 21. Current Implementation and Remaining Verification
 
-The following responsibilities require backend service implementation and additional tests:
+The database schema, migrations, seed data, customer/location services, normalization, JWT authorization, request lifecycle, idempotency, event recording, clock and queue queries are implemented.
 
-- Contact normalization and duplicate warning responses.
-- Mandatory primary contact creation during registration.
-- Authentication and role-based authorization.
-- Technician eligibility validation.
-- Permitted status transitions.
-- Transactional recording of request mutations and events.
-- Optimistic concurrency checks.
-- Idempotent API responses.
-- Controllable clock integration.
-- Queue filtering and pagination.
-- Automated acceptance and concurrency tests.
-- Documented demonstration reset procedure.
+The recorded acceptance tests passed AC-01 through AC-04. Each acceptance test and its database assertions are described in [Test Evidence](test-evidence.md). The 20 unit and 11 E2E test results complement the original infrastructure and fixture checks in Section 19.
 
-The database infrastructure, schema, migrations, and seed fixtures have been implemented and verified. Business workflow functionality remains subject to subsequent implementation and testing.
+Remaining verification:
+
+- Dedicated transaction failure injection (TC-17).
+- Independent conflicting lifecycle mutations (TC-21).
+- Dedicated customer deletion-attempt verification (TC-20 is partial).
+- Fresh installation from a new checkout.
+
+Database constraints complement, rather than replace, application permissions, eligibility rules and workflow validation. See [Assumptions and Limitations](assumptions-and-limitations.md) for other limitations.
 
 ## 22. Conclusion
 
@@ -507,4 +503,4 @@ The ServiceDesk relational database provides a structured foundation for custome
 
 PostgreSQL constraints protect critical data relationships, while Prisma provides type-safe database access within the NestJS modular monolith architecture.
 
-The implemented migration history and repeatable seed data support reproducible local development and subsequent business workflow testing.
+The implemented migration history and repeatable seed data support reproducible local development and the verified business workflow. Independent fresh-installation verification remains outstanding.
